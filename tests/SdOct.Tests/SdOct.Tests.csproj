@@ -1,0 +1,32 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.2" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\SdOct.Core\SdOct.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="20211028_regular_spectrum_150.spectrum" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="ref_wfv3.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="calibration_C-00403_111317.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="C-02233 Calibration Report.docx" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <PropertyGroup><PlatformTarget>x64</PlatformTarget></PropertyGroup>
+</Project>

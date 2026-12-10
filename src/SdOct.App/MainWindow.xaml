@@ -1,0 +1,259 @@
+<Window x:Class="SdOct.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="SD-OCT Octoplus" Height="860" Width="1380" Background="#FF1E1E1E" Foreground="#FFE6E6E6"
+        Closing="Window_Closing">
+    <Window.Resources>
+        <Style TargetType="TextBlock"><Setter Property="Foreground" Value="#FFE6E6E6"/><Setter Property="VerticalAlignment" Value="Center"/></Style>
+        <Style TargetType="GroupBox"><Setter Property="Foreground" Value="#FF9CDCFE"/><Setter Property="Margin" Value="0,0,0,6"/></Style>
+        <Style TargetType="TextBox"><Setter Property="Margin" Value="2"/><Setter Property="MinWidth" Value="70"/></Style>
+        <Style TargetType="ComboBox"><Setter Property="Margin" Value="2"/><Setter Property="MinWidth" Value="110"/></Style>
+        <Style TargetType="CheckBox"><Setter Property="Margin" Value="2"/><Setter Property="Foreground" Value="#FFE6E6E6"/></Style>
+        <Style TargetType="Button"><Setter Property="Margin" Value="2"/><Setter Property="Padding" Value="8,3"/></Style>
+    </Window.Resources>
+    <DockPanel>
+        <StatusBar DockPanel.Dock="Bottom" Background="#FF2D2D30" Foreground="#FFE6E6E6">
+            <StatusBarItem><TextBlock x:Name="StatusText" Text="Stopped"/></StatusBarItem>
+            <Separator/>
+            <StatusBarItem><TextBlock x:Name="FpsText" Text=""/></StatusBarItem>
+            <Separator/>
+            <StatusBarItem><TextBlock x:Name="CameraText" Text=""/></StatusBarItem>
+            <Separator/>
+            <StatusBarItem><ProgressBar x:Name="SaveBar" Width="160" Height="12" Minimum="0" Maximum="1"/></StatusBarItem>
+        </StatusBar>
+
+        <ScrollViewer DockPanel.Dock="Left" Width="360" VerticalScrollBarVisibility="Auto" Margin="6">
+            <StackPanel>
+                <GroupBox Header="Hardware">
+                    <StackPanel>
+                        <CheckBox x:Name="SimBox" Content="Simulated hardware (no camera / DAQ)"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="140"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                            <TextBlock Text="IMAQ interface"/><TextBox x:Name="IfaceBox" Grid.Column="1" Text="img0"/>
+                            <TextBlock Grid.Row="1" Text="AO channels"/><TextBox x:Name="AoBox" Grid.Row="1" Grid.Column="1" Text="Dev1/ao0:1"/>
+                            <TextBlock Grid.Row="2" Text="Counter"/><TextBox x:Name="CtrBox" Grid.Row="2" Grid.Column="1" Text="Dev1/ctr0"/>
+                        </Grid>
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="StartBtn" Content="Start" Click="Start_Click" FontWeight="Bold"/>
+                            <Button x:Name="StopBtn" Content="Stop" Click="Stop_Click" IsEnabled="False"/>
+                        </StackPanel>
+                    </StackPanel>
+                </GroupBox>
+
+                <GroupBox Header="System">
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="140"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                        <TextBlock Text="OCT system type"/>
+                        <ComboBox x:Name="SystemBox" Grid.Column="1" SelectedIndex="0"><ComboBoxItem Content="Normal"/><ComboBoxItem Content="Linear K"/></ComboBox>
+                        <TextBlock Grid.Row="1" Text="Spectrum file"/>
+                        <DockPanel Grid.Row="1" Grid.Column="1"><Button DockPanel.Dock="Right" Content="..." Click="BrowseSpectrum_Click"/><TextBox x:Name="SpectrumBox"/></DockPanel>
+                        <TextBlock Grid.Row="2" Text="Camera speed (Hz)"/><TextBox x:Name="SpeedBox" Grid.Row="2" Grid.Column="1" Text="50000"/>
+                        <TextBlock Grid.Row="3" Text="Exposure time (µs)"/><TextBox x:Name="ExposureBox" Grid.Row="3" Grid.Column="1" Text="100" LostFocus="Exposure_LostFocus"/>
+                        <TextBlock Grid.Row="4" Text="Vendor calibration" ToolTip="Spectrometer calibration from the vendor: a k-linear pixel map (.txt, e.g. WPOCT calibration_*.txt) or the calibration report (.docx / .txt with C0..C3). Replaces the spectrum file."/>
+                        <DockPanel Grid.Row="4" Grid.Column="1">
+                            <Button DockPanel.Dock="Right" Content="x" Click="ClearVendor_Click" ToolTip="Use the spectrum file again"/>
+                            <Button DockPanel.Dock="Right" Content="..." Click="BrowseVendor_Click"/>
+                            <TextBox x:Name="VendorBox" IsReadOnly="True"/>
+                        </DockPanel>
+                        <TextBlock x:Name="VendorInfo" Grid.Row="5" Grid.ColumnSpan="2" TextWrapping="Wrap" Foreground="#FF9CDCFE" FontSize="11"/>
+                        <TextBlock x:Name="CalibText" TextWrapping="Wrap" FontWeight="Bold" Foreground="#FFB5CEA8" FontSize="11"/>
+                    </Grid>
+                </GroupBox>
+
+                <GroupBox Header="Scan">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="140"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                            <TextBlock Text="MODE"/>
+                            <ComboBox x:Name="ModeBox" Grid.Column="1" SelectedIndex="0"><ComboBoxItem Content="2D OCT"/><ComboBoxItem Content="3D OCT"/><ComboBoxItem Content="2D OCE"/><ComboBoxItem Content="3D OCE"/></ComboBox>
+                            <TextBlock Grid.Row="1" Text="BScan width (A-lines)"/><TextBox x:Name="WidthBox" Grid.Row="1" Grid.Column="1" Text="1000"/>
+                            <TextBlock Grid.Row="2" Text="B-scans per volume"/><TextBox x:Name="BpvBox" Grid.Row="2" Grid.Column="1" Text="1"/>
+                            <TextBlock Grid.Row="3" Text="B-scans per position"/><TextBox x:Name="BppBox" Grid.Row="3" Grid.Column="1" Text="1"/>
+                            <TextBlock Grid.Row="4" Text="# of volumes"/><TextBox x:Name="VolBox" Grid.Row="4" Grid.Column="1" Text="1"/>
+                            <TextBlock Grid.Row="5" Text="Amplitude X (V)"/><TextBox x:Name="AmpXBox" Grid.Row="5" Grid.Column="1" Text="4"/>
+                            <TextBlock Grid.Row="6" Text="Offset X (V)"/><TextBox x:Name="OffXBox" Grid.Row="6" Grid.Column="1" Text="0"/>
+                            <TextBlock Grid.Row="7" Text="Amplitude Y (V)"/><TextBox x:Name="AmpYBox" Grid.Row="7" Grid.Column="1" Text="0"/>
+                            <TextBlock Grid.Row="8" Text="Offset Y (V)"/><TextBox x:Name="OffYBox" Grid.Row="8" Grid.Column="1" Text="0"/>
+                            <TextBlock Grid.Row="9" Text="Galvo phase (deg)"/><TextBox x:Name="PhaseBox" Grid.Row="9" Grid.Column="1" Text="350"/>
+                            <TextBlock Grid.Row="10" Text="Galvo delay (ms)"/><TextBox x:Name="DelayBox" Grid.Row="10" Grid.Column="1" Text="2"/>
+                            <TextBlock Grid.Row="11" Text="Tilt angle (deg)"/><TextBox x:Name="TiltBox" Grid.Row="11" Grid.Column="1" Text="0"/>
+                            <TextBlock Grid.Row="12" Text="3D OCE X / Y points"/>
+                            <StackPanel Grid.Row="12" Grid.Column="1" Orientation="Horizontal"><TextBox x:Name="OceXBox" Text="11" MinWidth="40"/><TextBox x:Name="OceYBox" Text="11" MinWidth="40"/></StackPanel>
+                            <CheckBox x:Name="SwapBox" Grid.Row="13" Grid.ColumnSpan="2" Content="Axes swapped"/>
+                        </Grid>
+                        <Button Content="Apply scan settings" Click="ApplyScan_Click"/>
+                    </StackPanel>
+                </GroupBox>
+
+                <GroupBox Header="Processing">
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="140"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                        <TextBlock Text="A-scan type"/>
+                        <ComboBox x:Name="AscanBox" Grid.Column="1" SelectedIndex="1" SelectionChanged="Processing_Changed"><ComboBoxItem Content="LINEAR FFT"/><ComboBoxItem Content="DB FFT"/></ComboBox>
+                        <TextBlock Grid.Row="1" Text="Window"/>
+                        <ComboBox x:Name="WindowBox" Grid.Row="1" Grid.Column="1" SelectedIndex="1" SelectionChanged="Processing_Changed"
+                                  ToolTip="Apodisation over the k-linear samples. None gives the narrowest main lobe but high side lobes. Hamming needs the GPU (the CPU path uses Hann)."><ComboBoxItem Content="None"/><ComboBoxItem Content="Hann"/><ComboBoxItem Content="Hamming"/></ComboBox>
+                        <CheckBox x:Name="BgSubBox" Grid.Row="2" Grid.ColumnSpan="2" Content="Background subtraction" Click="Processing_Changed"/>
+                        <Button Grid.Row="3" Grid.ColumnSpan="2" Content="Capture background" Click="CaptureBg_Click"/>
+                        <CheckBox x:Name="PhaseCorrBox" Grid.Row="4" Grid.ColumnSpan="2" Content="Phase correction" Click="Processing_Changed"/>
+                        <TextBlock Grid.Row="5" Text="Calibration depth level"/><TextBox x:Name="CalBox" Grid.Row="5" Grid.Column="1" Text="0" LostFocus="Processing_Changed"/>
+                        <TextBlock Grid.Row="6" Text="Image processing"/>
+                        <ComboBox x:Name="ImgProcBox" Grid.Row="6" Grid.Column="1" SelectedIndex="0" SelectionChanged="Processing_Changed">
+                            <ComboBoxItem Content="NONE"/><ComboBoxItem Content="SIMPLE DOPPLER"/><ComboBoxItem Content="DOPPLER"/><ComboBoxItem Content="VARIANCE"/><ComboBoxItem Content="CONTRAST"/>
+                        </ComboBox>
+                        <TextBlock Grid.Row="7" Text="Cell height / width"/>
+                        <StackPanel Grid.Row="7" Grid.Column="1" Orientation="Horizontal"><TextBox x:Name="CellHBox" Text="2" MinWidth="40" LostFocus="Processing_Changed"/><TextBox x:Name="CellWBox" Text="2" MinWidth="40" LostFocus="Processing_Changed"/></StackPanel>
+                        <TextBlock Grid.Row="8" Text="Intensity min / max"/>
+                        <StackPanel Grid.Row="8" Grid.Column="1" Orientation="Horizontal"><TextBox x:Name="IntMinBox" Text="20" MinWidth="40" LostFocus="Processing_Changed"/><TextBox x:Name="IntMaxBox" Text="80" MinWidth="40" LostFocus="Processing_Changed"/></StackPanel>
+                        <TextBlock Grid.Row="9" Text="Colour table"/>
+                        <ComboBox x:Name="PaletteBox" Grid.Row="9" Grid.Column="1" SelectedIndex="0" SelectionChanged="Palette_Changed"><ComboBoxItem Content="Grey"/><ComboBoxItem Content="Speckle linear"/><ComboBoxItem Content="Speckle quadratic"/><ComboBoxItem Content="Speckle logarithmic"/></ComboBox>
+                    </Grid>
+                </GroupBox>
+
+                <GroupBox Header="Dispersion compensation (GPU)">
+                    <StackPanel>
+                        <CheckBox x:Name="DispBox" Content="Compensate dispersion" Click="Processing_Changed"
+                                  ToolTip="Numerical dispersion compensation: the k-domain phase a2 x^2 + a3 x^3 over the lit part of the spectrum is removed. Needs the GPU; Doppler/variance/contrast/phase correction use the CPU path without it."/>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="140"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                            <TextBlock Text="a2 / a3 (rad)"/>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                <TextBox x:Name="DispA2Box" Text="0" MinWidth="55" LostFocus="Processing_Changed"/><TextBox x:Name="DispA3Box" Text="0" MinWidth="55" LostFocus="Processing_Changed"/>
+                            </StackPanel>
+                        </Grid>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="140"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                            <TextBlock Text="Layer depth bins"/>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                <TextBox x:Name="DispFromBox" Text="0" MinWidth="55"/><TextBox x:Name="DispToBox" Text="0" MinWidth="55"/>
+                                <TextBlock Text=" 0 = whole A-scan" FontSize="10" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Grid>
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="DispAutoBtn" Content="Dispersion comp. (auto)" Click="DispersionAuto_Click" FontWeight="Bold"
+                                    ToolTip="Estimate a2 / a3 from the current frame and switch the compensation on. Whole A-scan: best with a single mirror. With a layer depth range (bins, e.g. a tape surface) only that layer is used, so stronger reflections elsewhere cannot mislead the search."/>
+                            <Button Content="Reset" Click="DispersionReset_Click"/>
+                        </StackPanel>
+                        <TextBlock x:Name="DispInfo" TextWrapping="Wrap" Foreground="#FF9CDCFE" FontSize="11"/>
+                    </StackPanel>
+                </GroupBox>
+
+                <GroupBox Header="Resolution tools (GPU)">
+                    <StackPanel>
+                        <CheckBox x:Name="WinBandBox" Content="Window over lit band only" Click="Processing_Changed"
+                                  ToolTip="Apply the window across the lit part of the spectrum (instead of the whole sensor line) and zero the unlit pixels. Press 'Detect lit band' first."/>
+                        <CheckBox x:Name="ShapeBox" Content="Spectral shaping" Click="Shaping_Click"
+                                  ToolTip="Flatten the fringe envelope: each pixel is weighted by (Smax/S)^strength, which widens the effective bandwidth and narrows the axial peak (costs noise at the spectrum edges)."/>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="140"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                            <TextBlock Text="Shaping strength"/>
+                            <TextBox x:Name="ShapeStrengthBox" Grid.Column="1" Text="1.0" LostFocus="Shaping_Click"/>
+                        </Grid>
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="Detect lit band" Click="DetectBand_Click"/>
+                            <Button Content="Update shaping" Click="Shaping_Click"/>
+                        </StackPanel>
+                        <TextBlock x:Name="ResInfo" TextWrapping="Wrap" Foreground="#FF9CDCFE" FontSize="11"/>
+                    </StackPanel>
+                </GroupBox>
+
+                <GroupBox Header="Save">
+                    <StackPanel>
+                        <DockPanel><Button DockPanel.Dock="Right" Content="..." Click="BrowseSave_Click"/><TextBox x:Name="SaveDirBox" Text="C:\SdOctData\test"/></DockPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="Save volume" Click="Save_Click" FontWeight="Bold"/>
+                            <Button Content="Dummy save" Click="DummySave_Click"/>
+                            <Button Content="Cancel" Click="CancelSave_Click"/>
+                        </StackPanel>
+                    </StackPanel>
+                </GroupBox>
+            </StackPanel>
+        </ScrollViewer>
+
+        <Grid Margin="4">
+            <Grid.RowDefinitions><RowDefinition Height="3*"/><RowDefinition Height="2*"/></Grid.RowDefinitions>
+            <TabControl x:Name="ImageTabs" SelectionChanged="ImageTabs_Changed" Background="#FF252526">
+                <TabItem Header="Intensity"><Grid><Image x:Name="IntensityImage" Stretch="Fill" RenderOptions.BitmapScalingMode="NearestNeighbor" MouseDown="Image_MouseDown"/><Canvas x:Name="CursorLayer" IsHitTestVisible="False"/></Grid></TabItem>
+                <TabItem Header="Phase"><Image x:Name="PhaseImage" Stretch="Fill" RenderOptions.BitmapScalingMode="NearestNeighbor"/></TabItem>
+                <TabItem Header="Phase difference"><Image x:Name="PhaseDiffImage" Stretch="Fill" RenderOptions.BitmapScalingMode="NearestNeighbor"/></TabItem>
+                <TabItem Header="Doppler / variance / contrast"><Image x:Name="ProcImage" Stretch="Fill" RenderOptions.BitmapScalingMode="NearestNeighbor"/></TabItem>
+                <TabItem Header="Live en-face (GPU)">
+                    <DockPanel>
+                        <WrapPanel DockPanel.Dock="Top" Margin="2">
+                            <CheckBox x:Name="LiveEfBox" Content="Live en-face (3D OCT / 3D OCE)" Click="LiveEf_Changed" VerticalAlignment="Center"/>
+                            <TextBlock Text="Projection" Margin="12,0,2,0"/>
+                            <ComboBox x:Name="LiveProjBox" SelectedIndex="0" SelectionChanged="LiveEf_Changed" MinWidth="110">
+                                <ComboBoxItem Content="Mean (dB)"/><ComboBoxItem Content="Max (MIP)"/><ComboBoxItem Content="Depth slice"/>
+                            </ComboBox>
+                            <TextBlock Text="Depth start / end (bins)" Margin="12,0,2,0"/>
+                            <TextBox x:Name="LiveD0Box" Text="50" MinWidth="45" LostFocus="LiveEf_Changed"/><TextBox x:Name="LiveD1Box" Text="400" MinWidth="45" LostFocus="LiveEf_Changed"/>
+                            <CheckBox x:Name="AspectBox" Content="Physical aspect (X:Y amplitude)" IsChecked="True" Click="Aspect_Changed" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                            <CheckBox x:Name="GpuBox" Content="GPU for B-scan display" IsChecked="True" Click="LiveEf_Changed" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="LiveInfoText" Text="" Margin="12,0,0,0"/>
+                        </WrapPanel>
+                        <Viewbox x:Name="LiveEfView" Stretch="Uniform">
+                            <Grid x:Name="LiveEfHost" Width="1000" Height="1000">
+                                <Image x:Name="LiveEfImage" Stretch="Fill" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                                <Canvas x:Name="LiveEfMarker" IsHitTestVisible="False"/>
+                            </Grid>
+                        </Viewbox>
+                    </DockPanel>
+                </TabItem>
+                <TabItem Header="En face / 3D OCE">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
+                            <TextBlock Text="En face depth start / end"/><TextBox x:Name="EfStartBox" Text="50" MinWidth="40"/><TextBox x:Name="EfEndBox" Text="400" MinWidth="40"/>
+                            <TextBlock Text="3D OCE cursors (A-line)" Margin="14,0,0,0"/><TextBox x:Name="Cur1Box" Text="100" MinWidth="40"/><TextBox x:Name="Cur2Box" Text="300" MinWidth="40"/>
+                            <TextBlock Text="OCE depth start / length" Margin="14,0,0,0"/><TextBox x:Name="OceDStartBox" Text="50" MinWidth="40"/><TextBox x:Name="OceDLenBox" Text="400" MinWidth="40"/>
+                        </StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                            <Image x:Name="EnFaceImage" Stretch="Uniform" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                            <Image x:Name="EnFacePhaseImage" Grid.Column="1" Stretch="Uniform" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                        </Grid>
+                    </DockPanel>
+                </TabItem>
+            </TabControl>
+            <Grid Grid.Row="1" Margin="0,6,0,0">
+                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                <GroupBox Header="Structural" Margin="0,0,3,0">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
+                            <TextBlock Text="A-line #"/><TextBox x:Name="AlineBox" Text="300" MinWidth="50"/>
+                            <TextBlock x:Name="CursorText" Text="Cursor: click the image" Margin="12,0,0,0"/>
+                        </StackPanel>
+                        <TabControl x:Name="StructTabs" SelectionChanged="PlotTabs_Changed" Background="#FF252526">
+                            <TabItem Header="INTENSITY A-scan"><Canvas x:Name="AscanCanvas" ClipToBounds="True" Background="#FF111111" SizeChanged="Canvas_SizeChanged"/></TabItem>
+                            <TabItem Header="RAW A-line"><Canvas x:Name="RawCanvas" ClipToBounds="True" Background="#FF111111" SizeChanged="Canvas_SizeChanged"/></TabItem>
+                            <TabItem Header="Intensity profile"><Canvas x:Name="ProfileCanvas" ClipToBounds="True" Background="#FF111111" SizeChanged="Canvas_SizeChanged"/></TabItem>
+                        </TabControl>
+                    </DockPanel>
+                </GroupBox>
+                <GroupBox Grid.Column="1" Header="Phase" Margin="3,0,0,0">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
+                            <TextBlock Text="Depth level 2"/><TextBox x:Name="DepthBox" Text="80" MinWidth="40"/>
+                            <CheckBox x:Name="PhaseSubBox" Content="Phase subtraction" VerticalAlignment="Center"/>
+                            <CheckBox x:Name="UnwrapBox" Content="Unwrap" IsChecked="True" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
+                            <TextBlock Text="Zero out phase @"/><TextBox x:Name="ZeroBox" Text="0" MinWidth="40"/>
+                            <TextBlock Text="FFT phase offset"/><TextBox x:Name="FftOffBox" Text="2" MinWidth="40"/>
+                            <TextBlock x:Name="StdText" Text="Std. dev.: -" Margin="8,0,0,0"/>
+                        </StackPanel>
+                        <TabControl x:Name="PhaseTabs" SelectionChanged="PlotTabs_Changed" Background="#FF252526">
+                            <TabItem Header="PHASE profile"><Canvas x:Name="PhaseCanvas" ClipToBounds="True" Background="#FF111111" SizeChanged="Canvas_SizeChanged"/></TabItem>
+                            <TabItem Header="Profile diff."><Canvas x:Name="PhaseDiffCanvas" ClipToBounds="True" Background="#FF111111" SizeChanged="Canvas_SizeChanged"/></TabItem>
+                            <TabItem Header="Profile FFT"><Canvas x:Name="PhaseFftCanvas" ClipToBounds="True" Background="#FF111111" SizeChanged="Canvas_SizeChanged"/></TabItem>
+                            <TabItem Header="PHASE A-scan"><Canvas x:Name="PhaseAscanCanvas" ClipToBounds="True" Background="#FF111111" SizeChanged="Canvas_SizeChanged"/></TabItem>
+                        </TabControl>
+                    </DockPanel>
+                </GroupBox>
+            </Grid>
+        </Grid>
+    </DockPanel>
+</Window>
